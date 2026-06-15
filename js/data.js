@@ -124,5 +124,127 @@ const GameData = {
     ],
 
     survivorNames: ['李明', '王芳', '张伟', '刘洋', '陈静', '杨帆', '赵磊', '周婷', '吴强', '郑雪'],
-    survivorSkills: ['维修', '医疗', '电力', '通讯', '搜索']
+    survivorSkills: ['维修', '医疗', '电力', '通讯', '搜索'],
+
+    enemyBroadcastTemplates: [
+        {
+            title: '虚假投降通告',
+            content: '抵抗毫无意义，现在投降的人将获得特赦。继续抵抗者，后果自负。',
+            type: 'psychological',
+            baseSeverity: 15
+        },
+        {
+            title: '物资短缺谎言',
+            content: '据悉抵抗组织的食物储备已耗尽，三日内将全面断粮，勿再轻信他们的承诺。',
+            type: 'rumor',
+            baseSeverity: 18
+        },
+        {
+            title: '内部分裂谣言',
+            content: '抵抗组织高层发生内讧，两派武装在北郊交火，领导人已秘密逃离。',
+            type: 'psychological',
+            baseSeverity: 20
+        },
+        {
+            title: '生化武器威胁',
+            content: '我方已在东区部署新型生化武器，空气中弥漫的无色气体将在72小时内起效。',
+            type: 'terror',
+            baseSeverity: 25
+        },
+        {
+            title: '叛徒悬赏令',
+            content: '凡提供抵抗组织情报者，奖励食物三个月配给及安全通行证，名额有限。',
+            type: 'temptation',
+            baseSeverity: 16
+        },
+        {
+            title: '亲友人质消息',
+            content: '你们的家人已被我方安全转移，只有放下武器才能与他们团聚。',
+            type: 'psychological',
+            baseSeverity: 22
+        },
+        {
+            title: '虚假救援信息',
+            content: '城南发现我方救援车队，手无寸铁前往者可获得医疗救治和热食。',
+            type: 'trap',
+            baseSeverity: 19
+        },
+        {
+            title: '辐射泄漏谣言',
+            content: '西部核电站遭到抵抗组织破坏，辐射尘正向市中心扩散，尽快前往我方控制区。',
+            type: 'terror',
+            baseSeverity: 24
+        },
+        {
+            title: '领导人死亡消息',
+            content: '抵抗军总司令昨晚在空袭中身亡，目前群龙无首，投降是唯一出路。',
+            type: 'psychological',
+            baseSeverity: 21
+        },
+        {
+            title: '水源投毒指控',
+            content: '抵抗组织在公共水源中投毒，已有百人中毒，饮用我方提供的瓶装水才安全。',
+            type: 'rumor',
+            baseSeverity: 20
+        }
+    ],
+
+    interferenceLevels: [
+        { id: 'weak', name: '微弱干扰', multiplier: 0.7, desc: '信号飘忽不定，只有少数听众能接收到' },
+        { id: 'normal', name: '常规干扰', multiplier: 1.0, desc: '信号稳定，覆盖大部分城区' },
+        { id: 'strong', name: '强力干扰', multiplier: 1.4, desc: '信号极强，甚至串入公共频道' },
+        { id: 'overwhelm', name: '压制干扰', multiplier: 1.8, desc: '对方使用大功率设备，我方信号受到严重干扰' }
+    ],
+
+    spreadTendencies: [
+        { id: 'fear', name: '煽动恐惧', primaryTarget: 'morale', bonusEffect: { rumor: 5 } },
+        { id: 'sow_doubt', name: '挑唆离间', primaryTarget: 'trust', bonusEffect: { rumor: 3 } },
+        { id: 'lure', name: '威逼利诱', primaryTarget: 'morale', bonusEffect: { trust: -3 } },
+        { id: 'terrorize', name: '恐怖威慑', primaryTarget: 'morale', bonusEffect: { noise: 5 } }
+    ],
+
+    enemyActions: {
+        monitor: {
+            name: '📡 监听分析',
+            desc: '仔细监听敌台内容，分析其意图和弱点。风险最低，但对抗效果有限。',
+            power: 3,
+            effects: { fatigue: 5, noise: 2 },
+            suppressFactor: 0.15,
+            bonus: '可获得敌台详细情报，下次针对同一城区行动效率+10%'
+        },
+        rebut: {
+            name: '🎤 逐条反驳',
+            desc: '针对敌台言论逐条批驳，用事实和逻辑动摇其公信力。',
+            power: 10,
+            effects: { fatigue: 15, noise: 5 },
+            suppressFactor: 0.4,
+            bonus: '成功反驳可提升各城区信任度'
+        },
+        suppress: {
+            name: '📶 信号压制',
+            desc: '使用强功率信号覆盖敌台频段，直接阻止其传播。',
+            power: 18,
+            effects: { fatigue: 10, noise: 15 },
+            suppressFactor: 0.65,
+            bonus: '强力压制，但设备负荷较大，可能需要维修',
+            equipmentDamage: { chance: 0.3, damage: 8 }
+        },
+        switchFreq: {
+            name: '🔀 换频回避',
+            desc: '将我方广播切换至备用频段，暂时避开干扰。',
+            power: 5,
+            effects: { fatigue: 3 },
+            suppressFactor: 0.25,
+            bonus: '低代价方案，但敌台仍在原频段传播'
+        },
+        avoid: {
+            name: '⏸️ 暂时停播',
+            desc: '暂时关闭广播，等待敌台攻势减弱。不消耗电力，但放弃宣传窗口。',
+            power: 0,
+            effects: { fatigue: -5 },
+            suppressFactor: 0.05,
+            bonus: '人员获得休息，但民心和信任会有所下降',
+            penalty: { morale: -5, trust: -3 }
+        }
+    }
 };

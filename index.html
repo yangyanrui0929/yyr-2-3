@@ -90,6 +90,7 @@
                     <button class="tab-btn" data-tab="qa">❓ 听众问答</button>
                     <button class="tab-btn" data-tab="repair">🔧 设备维修</button>
                     <button class="tab-btn" data-tab="rumor">🚫 谣言压制</button>
+                    <button class="tab-btn" data-tab="enemy">📡 敌对干扰</button>
                     <button class="tab-btn" data-tab="settlement">📊 结算记录</button>
                 </div>
 
@@ -160,6 +161,55 @@
                             <h4>压制谣言</h4>
                             <select id="rumorToSuppress"></select>
                             <button id="suppressRumorBtn" class="btn btn-warning">发布澄清</button>
+                        </div>
+                    </div>
+
+                    <div id="enemy" class="tab-pane">
+                        <h3>📡 敌对干扰广播</h3>
+                        <div id="enemyStationPanel" class="enemy-station-panel">
+                            <div id="enemyStationInfo" class="enemy-station-info">
+                                <div class="enemy-loading">
+                                    <p style="text-align:center; color:#888; padding:40px">正在扫描陌生频段...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="enemy-actions-panel">
+                            <h4>应对措施</h4>
+                            <div class="enemy-action-buttons" id="enemyActionButtons">
+                                <button class="enemy-action-btn" data-action="monitor">
+                                    <div class="action-name">📡 监听分析</div>
+                                    <div class="action-desc">低风险，收集情报</div>
+                                    <div class="action-cost">⚡3</div>
+                                </button>
+                                <button class="enemy-action-btn" data-action="rebut">
+                                    <div class="action-name">🎤 逐条反驳</div>
+                                    <div class="action-desc">用事实击破谎言</div>
+                                    <div class="action-cost">⚡10</div>
+                                </button>
+                                <button class="enemy-action-btn" data-action="suppress">
+                                    <div class="action-name">📶 信号压制</div>
+                                    <div class="action-desc">强力覆盖敌台频段</div>
+                                    <div class="action-cost">⚡18</div>
+                                </button>
+                                <button class="enemy-action-btn" data-action="switchFreq">
+                                    <div class="action-name">🔀 换频回避</div>
+                                    <div class="action-desc">切换至备用频段</div>
+                                    <div class="action-cost">⚡5</div>
+                                </button>
+                                <button class="enemy-action-btn" data-action="avoid">
+                                    <div class="action-name">⏸️ 暂时停播</div>
+                                    <div class="action-desc">等待攻势减弱</div>
+                                    <div class="action-cost">⚡0</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="enemy-history-panel">
+                            <h4>处理记录</h4>
+                            <div id="enemyHistoryList" class="enemy-history-list">
+                                <p style="text-align:center; color:#888; padding:20px">暂无处理记录</p>
+                            </div>
                         </div>
                     </div>
 

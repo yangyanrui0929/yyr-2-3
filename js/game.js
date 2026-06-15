@@ -51,8 +51,12 @@ class UndergroundRadioGame {
                 broadcastDone: false,
                 qaDone: 0,
                 repairDone: [],
-                rumorSuppressDone: []
+                rumorSuppressDone: [],
+                enemyActionDone: null
             },
+            enemyStation: null,
+            enemyHistory: [],
+            enemyIntelBonus: {},
             gameOver: false
         };
     }
@@ -112,6 +116,9 @@ class UndergroundRadioGame {
         } else {
             this.gameState = this.getDefaultState();
             this.generateDailyRumors();
+            if (Math.random() < 0.7) {
+                this.generateEnemyStation();
+            }
         }
     }
 
@@ -120,6 +127,9 @@ class UndergroundRadioGame {
             localStorage.removeItem('undergroundRadioSave');
             this.gameState = this.getDefaultState();
             this.generateDailyRumors();
+            if (Math.random() < 0.7) {
+                this.generateEnemyStation();
+            }
             this.renderAll();
             this.showEvent('新游戏开始', '欢迎来到地下广播站！你的任务是维持广播运营，安抚民心，管理物资和幸存者。', []);
         }
@@ -138,6 +148,13 @@ class UndergroundRadioGame {
         document.getElementById('doBroadcastBtn').addEventListener('click', () => this.doBroadcast());
         document.getElementById('doRepairBtn').addEventListener('click', () => this.doRepair());
         document.getElementById('suppressRumorBtn').addEventListener('click', () => this.suppressRumor());
+
+        document.querySelectorAll('.enemy-action-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const action = e.currentTarget.dataset.action;
+                this.handleEnemyAction(action);
+            });
+        });
 
         ['power', 'noise', 'rumor', 'fatigue', 'morale'].forEach(stat => {
             const slider = document.getElementById(stat + 'ThresholdSlider');
@@ -173,6 +190,8 @@ class UndergroundRadioGame {
         this.renderBroadcasts();
         this.renderEquipment();
         this.renderRumors();
+        this.renderEnemyStation();
+        this.renderEnemyHistory();
         this.renderSettlements();
         this.renderThresholds();
     }
@@ -655,6 +674,280 @@ class UndergroundRadioGame {
         this.renderAll();
     }
 
+    generateEnemyStation() {
+        const template = GameData.enemyBroadcastTemplates[Math.floor(Math.random() * GameData.enemyBroadcastTemplates.length)];
+        const interference = GameData.interferenceLevels[Math.floor(Math.random() * GameData.interferenceLevels.length)];
+        const tendency = GameData.spreadTendencies[Math.floor(Math.random() * GameData.spreadTendencies.length)];
+
+        const districtCount = 1 + Math.floor(Math.random() * 3);
+        const shuffledDistricts = [...this.gameState.districts].sort(() => Math.random() - 0.5);
+        const affectedDistricts = shuffledDistricts.slice(0, districtCount).map(d => d.id);
+
+        const freq = (88 + Math.random() * 30).toFixed(1);
+        const severity = Math.round(template.baseSeverity * interference.multiplier);
+
+        const enemyStation = {
+            id: 'enemy_' + Date.now(),
+            day: this.gameState.day,
+            title: template.title,
+            content: template.content,
+            type: template.type,
+            frequency: freq,
+            interference: interference,
+            tendency: tendency,
+            severity: severity,
+            baseSeverity: severity,
+            affectedDistricts: affectedDistricts,
+            suppressed: false,
+            handled: false
+        };
+
+        this.gameState.enemyStation = enemyStation;
+    }
+
+    renderEnemyStation() {
+        const container = document.getElementById('enemyStationInfo');
+        const actionBtns = document.querySelectorAll('.enemy-action-btn');
+
+        if (!this.gameState.enemyStation) {
+            container.innerHTML = `
+                <div class="enemy-loading">
+                    <p style="text-align:center; color:#888; padding:40px">📡 今日未检测到敌对广播信号...</p>
+                </div>
+            `;
+            actionBtns.forEach(btn => btn.disabled = true);
+            return;
+        }
+
+        const station = this.gameState.enemyStation;
+        const interferenceColor = {
+            weak: '#2ecc71',
+            normal: '#3498db',
+            strong: '#f39c12',
+            overwhelm: '#e74c3c'
+        }[station.interference.id];
+
+        const severityPercent = Math.min(100, station.severity);
+        const severityColor = severityPercent >= 70 ? '#e74c3c' : severityPercent >= 40 ? '#f39c12' : '#2ecc71';
+
+        const districtNames = station.affectedDistricts.map(id => {
+            const d = this.gameState.districts.find(x => x.id === id);
+            return d ? d.name : id;
+        }).join('、');
+
+        const intelBonus = station.affectedDistricts.some(d => this.gameState.enemyIntelBonus[d]) ? ' (+10%情报加成)' : '';
+
+        container.innerHTML = `
+            <div class="enemy-station-header">
+                <div class="enemy-frequency">📻 FM ${station.frequency} MHz</div>
+                <div class="enemy-interference" style="color:${interferenceColor}">${station.interference.name}</div>
+            </div>
+            <div class="enemy-station-body">
+                <div class="enemy-title">⚠️ ${station.title}</div>
+                <div class="enemy-content">"${station.content}"</div>
+                <div class="enemy-meta">
+                    <div class="enemy-meta-item">
+                        <span>传播倾向</span>
+                        <span class="enemy-tendency">${station.tendency.name}</span>
+                    </div>
+                    <div class="enemy-meta-item">
+                        <span>影响城区</span>
+                        <span class="enemy-districts">${districtNames}</span>
+                    </div>
+                </div>
+                <div class="enemy-severity">
+                    <div class="severity-label">
+                        <span>威胁等级${intelBonus}</span>
+                        <span style="color:${severityColor}">${severityPercent}%</span>
+                    </div>
+                    <div class="severity-bar-wrap">
+                        <div class="severity-bar" style="width:${severityPercent}%; background:linear-gradient(90deg, #2ecc71, #f39c12, #e74c3c)"></div>
+                    </div>
+                </div>
+                ${station.handled ? `<div class="enemy-handled-tag">✓ 今日已处理</div>` : ''}
+            </div>
+        `;
+
+        actionBtns.forEach(btn => {
+            btn.disabled = station.handled || this.gameState.gameOver;
+            btn.style.opacity = btn.disabled ? '0.5' : '1';
+        });
+    }
+
+    renderEnemyHistory() {
+        const container = document.getElementById('enemyHistoryList');
+
+        if (this.gameState.enemyHistory.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#888; padding:20px">暂无处理记录</p>';
+            return;
+        }
+
+        container.innerHTML = '';
+        this.gameState.enemyHistory.slice().reverse().forEach(record => {
+            const item = document.createElement('div');
+            item.className = 'enemy-history-item';
+
+            const actionNames = {
+                monitor: '📡 监听分析',
+                rebut: '🎤 逐条反驳',
+                suppress: '📶 信号压制',
+                switchFreq: '🔀 换频回避',
+                avoid: '⏸️ 暂时停播'
+            };
+
+            const effectiveness = Math.round((1 - record.finalSeverity / record.initialSeverity) * 100);
+            const effectClass = effectiveness >= 50 ? 'high' : effectiveness >= 25 ? 'medium' : 'low';
+
+            item.innerHTML = `
+                <div class="history-header">
+                    <span class="history-day">第 ${record.day} 天</span>
+                    <span class="history-action">${actionNames[record.action] || record.action}</span>
+                </div>
+                <div class="history-title">${record.title}</div>
+                <div class="history-effect ${effectClass}">
+                    处理效率: ${effectiveness}% 
+                    (威胁 ${record.initialSeverity}% → ${record.finalSeverity}%)
+                </div>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    handleEnemyAction(actionType) {
+        const station = this.gameState.enemyStation;
+        if (!station || station.handled) return;
+
+        const action = GameData.enemyActions[actionType];
+        if (!action) return;
+
+        if (this.gameState.status.power < action.power) {
+            this.showEvent('电力不足', `需要 ${action.power} 电量来执行此操作！`, [{ text: '⚡电量不足', type: 'negative' }]);
+            return;
+        }
+
+        this.gameState.status.power -= action.power;
+        this.applyEffects(action.effects);
+
+        let suppressFactor = action.suppressFactor;
+        station.affectedDistricts.forEach(d => {
+            if (this.gameState.enemyIntelBonus[d]) {
+                suppressFactor += 0.1;
+            }
+        });
+
+        if (actionType === 'monitor') {
+            station.affectedDistricts.forEach(d => {
+                this.gameState.enemyIntelBonus[d] = true;
+            });
+        }
+
+        if (actionType === 'rebut') {
+            station.affectedDistricts.forEach(d => {
+                const district = this.gameState.districts.find(x => x.id === d);
+                if (district) {
+                    district.trust = Math.min(100, district.trust + 5);
+                }
+            });
+        }
+
+        if (actionType === 'suppress' && action.equipmentDamage) {
+            if (Math.random() < action.equipmentDamage.chance) {
+                const idx = Math.floor(Math.random() * this.gameState.equipment.length);
+                this.gameState.equipment[idx].condition = Math.max(0, this.gameState.equipment[idx].condition - action.equipmentDamage.damage);
+            }
+        }
+
+        if (actionType === 'avoid' && action.penalty) {
+            this.applyEffects(action.penalty);
+            station.affectedDistricts.forEach(d => {
+                const district = this.gameState.districts.find(x => x.id === d);
+                if (district) {
+                    district.trust = Math.max(0, district.trust - 3);
+                }
+            });
+        }
+
+        const actualReduction = Math.round(station.baseSeverity * suppressFactor);
+        station.severity = Math.max(0, station.severity - actualReduction);
+        station.handled = true;
+        this.gameState.todayActions.enemyActionDone = actionType;
+
+        this.gameState.enemyHistory.push({
+            day: this.gameState.day,
+            action: actionType,
+            title: station.title,
+            initialSeverity: station.baseSeverity,
+            finalSeverity: station.severity
+        });
+
+        const effectTags = [];
+        action.power > 0 && effectTags.push({ text: `⚡-${action.power}`, type: 'negative' });
+        Object.entries(action.effects).forEach(([k, v]) => {
+            if (v !== 0) {
+                effectTags.push({
+                    text: `${this.getStatName(k)} ${v > 0 ? '+' : ''}${v}`,
+                    type: v > 0 ? 'negative' : 'positive'
+                });
+            }
+        });
+        effectTags.push({ text: `威胁等级 -${actualReduction}%`, type: 'positive' });
+
+        if (actionType === 'monitor') {
+            effectTags.push({ text: '📊 获得情报加成', type: 'positive' });
+        }
+        if (actionType === 'rebut') {
+            effectTags.push({ text: '🤝 城区信任 +5%', type: 'positive' });
+        }
+        if (actionType === 'suppress' && action.equipmentDamage) {
+            effectTags.push({ text: '⚠️ 设备可能受损', type: 'negative' });
+        }
+
+        this.showEvent(`${action.name}完成`, `针对敌台"${station.title}"采取了${action.name}措施。`, effectTags);
+
+        this.renderAll();
+    }
+
+    applyEnemyDailyEffects() {
+        const effects = {
+            noise: 0,
+            rumor: 0,
+            morale: 0,
+            trust: 0
+        };
+
+        const station = this.gameState.enemyStation;
+        if (!station) return effects;
+
+        const remainingSeverity = station.severity;
+        const tendency = station.tendency;
+
+        if (tendency.primaryTarget === 'morale') {
+            effects.morale -= Math.round(remainingSeverity * 0.4);
+        } else if (tendency.primaryTarget === 'trust') {
+            effects.trust -= Math.round(remainingSeverity * 0.3);
+        }
+
+        if (tendency.bonusEffect) {
+            Object.entries(tendency.bonusEffect).forEach(([k, v]) => {
+                if (effects[k] !== undefined) {
+                    effects[k] += v;
+                }
+            });
+        }
+
+        effects.noise += Math.round(remainingSeverity * 0.2);
+        effects.rumor += Math.round(remainingSeverity * 0.3);
+
+        station.affectedDistricts.forEach(d => {
+            const district = this.gameState.districts.find(x => x.id === d);
+            if (district) {
+                district.trust = Math.max(0, district.trust - Math.round(remainingSeverity * 0.15));
+            }
+        });
+
+        return effects;
+    }
+
     applyEffects(effects) {
         Object.entries(effects).forEach(([key, value]) => {
             if (key === 'trust') {
@@ -724,6 +1017,13 @@ class UndergroundRadioGame {
             dayEffects.rumor += 5;
         });
 
+        const enemyEffects = this.applyEnemyDailyEffects();
+        Object.entries(enemyEffects).forEach(([k, v]) => {
+            if (dayEffects[k] !== undefined) {
+                dayEffects[k] += v;
+            }
+        });
+
         this.gameState.rumors = this.gameState.rumors.filter(r => r.severity <= 100);
         this.gameState.rumors.forEach(r => {
             if (r.severity >= 80) {
@@ -785,10 +1085,18 @@ class UndergroundRadioGame {
             broadcastDone: false,
             qaDone: 0,
             repairDone: [],
-            rumorSuppressDone: []
+            rumorSuppressDone: [],
+            enemyActionDone: null
         };
 
         this.generateDailyRumors();
+
+        const enemyChance = Math.min(0.9, 0.65 + this.gameState.day * 0.02);
+        if (Math.random() < enemyChance) {
+            this.generateEnemyStation();
+        } else {
+            this.gameState.enemyStation = null;
+        }
 
         this.gameState.equipment.forEach(eq => {
             eq.condition = Math.max(0, eq.condition - 3);
